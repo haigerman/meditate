@@ -12,7 +12,7 @@ import kotlin.math.tanh
 /** Die eingebauten Klänge – live synthetisiert, bzw. (Wasser, Wald) endlos variierte Aufnahmen. */
 /** [calibration] gleicht die Grundlautstärken einander an (gemessen im SoundRenderTest). */
 enum class SynthSound(val calibration: Float) {
-    CAMPFIRE(0.38f),
+    CAMPFIRE(0.6f),
     BROOK(1.1f),
     WIND(0.14f),
     WIND_CHIMES(0.9f),
