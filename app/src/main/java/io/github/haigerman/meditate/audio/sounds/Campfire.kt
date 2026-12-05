@@ -1,27 +1,20 @@
 package io.github.haigerman.meditate.audio.sounds
 
 import io.github.haigerman.meditate.audio.dsp.Biquad
-import io.github.haigerman.meditate.audio.dsp.BrownNoise
 import io.github.haigerman.meditate.audio.dsp.Drift
-import io.github.haigerman.meditate.audio.dsp.OnePole
 import io.github.haigerman.meditate.audio.dsp.Rng
 import kotlin.math.exp
 
 /**
  * Lagerfeuer: unregelmäßiges Knistern, feines Brutzeln und gelegentliches Knacken
- * von Holz über einer ganz leisen, gleichmäßigen Glut – ohne windartiges Fauchen.
+ * von Holz – ohne windartiges Fauchen und ohne tiefes Grundrauschen.
  */
 class Campfire(private val sr: Int, seed: Long = 37L) : SoundGenerator {
     private val rng = Rng(seed)
-    private val brownL = BrownNoise(Rng(seed * 7 + 1))
-    private val brownR = BrownNoise(Rng(seed * 7 + 2))
 
-    // ganz leise, gleichmäßige Glut – bewusst ohne An- und Abschwellen,
-    // damit nichts nach Wind klingt
-    private val emberL = Biquad(sr).lowpass(140f, 0.7f)
-    private val emberR = Biquad(sr).lowpass(140f, 0.7f)
-    private val dcL = OnePole(sr, 30f)
-    private val dcR = OnePole(sr, 30f)
+    // keine tiefen Anteile: auf Kopfhörern klingt das sonst wie ein Brummen
+    private val lowCutL = Biquad(sr).highpass(100f)
+    private val lowCutR = Biquad(sr).highpass(100f)
 
     private val heat = Drift(sr, rng, 3f, 10f)
     private val crackleActivity = Drift(sr, rng, 2f, 8f)
@@ -119,11 +112,9 @@ class Campfire(private val sr: Int, seed: Long = 37L) : SoundGenerator {
                 if (--c.remaining <= 0) c.active = false
             }
 
-            l += emberL.process(brownL.next()) * 0.12f
-            r += emberR.process(brownR.next()) * 0.12f
 
-            left[i] = dcL.hp(l)
-            right[i] = dcR.hp(r)
+            left[i] = lowCutL.process(l)
+            right[i] = lowCutR.process(r)
         }
     }
 }
