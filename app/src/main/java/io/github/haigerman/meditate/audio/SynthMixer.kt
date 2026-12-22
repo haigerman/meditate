@@ -1,5 +1,7 @@
 package io.github.haigerman.meditate.audio
 
+import io.github.haigerman.meditate.audio.sounds.BinauralBeat
+import io.github.haigerman.meditate.audio.sounds.BinauralParams
 import io.github.haigerman.meditate.audio.sounds.Campfire
 import io.github.haigerman.meditate.audio.sounds.SampleTexture
 import io.github.haigerman.meditate.audio.sounds.SingingBowls
@@ -18,9 +20,10 @@ enum class SynthSound(val calibration: Float) {
     WIND_CHIMES(0.9f),
     SINGING_BOWLS(2.0f),
     FOREST(1.4f),
-    SPHERES(0.4f);
+    SPHERES(0.4f),
+    BINAURAL(1.0f);
 
-    fun create(sampleRate: Int, samples: SampleProvider): SoundGenerator = when (this) {
+    fun create(sampleRate: Int, samples: SampleProvider, binaural: BinauralParams): SoundGenerator = when (this) {
         CAMPFIRE -> Campfire(sampleRate)
         BROOK -> SampleTexture(sampleRate, samples, "brook", minSegment = 8f, maxSegment = 16f, crossfade = 3f)
         WIND -> Wind(sampleRate)
@@ -28,6 +31,7 @@ enum class SynthSound(val calibration: Float) {
         SINGING_BOWLS -> SingingBowls(sampleRate)
         FOREST -> SampleTexture(sampleRate, samples, "forest", minSegment = 8f, maxSegment = 16f, crossfade = 3f, seed = 131L)
         SPHERES -> Spheres(sampleRate)
+        BINAURAL -> BinauralBeat(sampleRate, binaural)
     }
 }
 
@@ -41,6 +45,9 @@ class SynthMixer(
     private val samples: SampleProvider = SampleProvider.NONE,
     private val blockSize: Int = 1024,
 ) {
+    /** Einstellungen der binauralen Schwebung (Träger, Differenz). */
+    val binaural = BinauralParams()
+
     private val sounds = SynthSound.entries
     private val generators = arrayOfNulls<SoundGenerator>(sounds.size)
     private val target = FloatArray(sounds.size)
@@ -90,7 +97,7 @@ class SynthMixer(
             val to = approach(from, target[s], step)
             current[s] = to
             if (from <= 0f && to <= 0f) continue
-            val gen = generators[s] ?: sounds[s].create(sampleRate, samples).also { generators[s] = it }
+            val gen = generators[s] ?: sounds[s].create(sampleRate, samples, binaural).also { generators[s] = it }
             gen.render(tmpL, tmpR, n)
             val cal = sounds[s].calibration
             for (i in 0 until n) {

@@ -4,7 +4,7 @@ Android-App zur Meditation: mischt beruhigende Klänge, die endlos laufen.
 
 | Klang | Wie er entsteht |
 |---|---|
-| 🔥 Lagerfeuer | Fauchen + zufälliges Knistern/Knacken |
+| 🔥 Lagerfeuer | zufälliges Knistern, Knacken und Zischen |
 | 💧 Wasser (Gebirgsbach) | echte Aufnahme, die alle 10–25 s weich an eine zufällige Stelle überblendet – keine hörbare Schleife |
 | 🌬️ Wind | Rauschen durch wandernde Filter, Böen |
 | 🎐 Windspiel | 6 pentatonisch gestimmte Röhren (Modalsynthese) |
@@ -12,6 +12,7 @@ Android-App zur Meditation: mischt beruhigende Klänge, die endlos laufen.
 | 🌲 Wald | echte Vogelgesang-Aufnahme, endlos variiert wie beim Wasser |
 | ✨ Sphären | warme Akkordflächen, die langsam ineinander fließen, Schimmertöne, großer Hall |
 | 🎵 eigene MP3s | jede Datei in `app/src/main/assets/tracks/` |
+| 🎧 Binaural | zwei Sinustöne (links Träger − Differenz/2, rechts Träger + Differenz/2), eigener Kasten mit Reglern für Trägerfrequenz (100–600 Hz), Differenz (0,5–30 Hz) und Lautstärke |
 
 Die eingebauten Klänge werden **live berechnet** – es gibt also keine hörbare
 Schleife, nichts wiederholt sich exakt, und die APK bleibt klein. Ausnahme: Wasser und Wald
@@ -21,6 +22,15 @@ lückenlos geloopt.
 Funktionen: Klänge an/aus + eigene Lautstärke, sanftes Ein-/Ausblenden, Schlaf-Timer
 (blendet in den letzten 30 s aus), Wiedergabe im Hintergrund mit Benachrichtigung,
 Pause bei Anruf/anderer Audio-App und beim Abziehen der Kopfhörer.
+
+## Binaurale Schwebung
+
+Nur mit Kopfhörern wirksam. Empfehlungen in der App (nach Literatur, Studienlage noch dünn):
+
+- **Einschlafen:** Delta 1–4 Hz Differenz, z. B. 3 Hz bei 200–250 Hz Träger (häufigstes Studienprotokoll: 3 Hz auf 250 Hz)
+- **Tiefe Entspannung / Meditation:** Theta 4–8 Hz, z. B. 6 Hz
+- **Entspannt & wach:** Alpha 8–12 Hz, z. B. 10 Hz
+- Träger deutlich unter 1000 Hz (am besten ~200–400 Hz), Differenz unter ~30 Hz – darüber hört man zwei getrennte Töne.
 
 ## Eigene MP3s hinzufügen
 

@@ -145,6 +145,8 @@ class PlaybackService : LifecycleService() {
                 engine.mixer.setVolume(src.sound, if (s.isOn(item.id)) s.volume(item.id) else 0f)
             }
         }
+        engine.mixer.binaural.carrier = s.binauralCarrier
+        engine.mixer.binaural.beat = s.binauralBeat
         if (s.playing && !playing) startPlayback()
         if (!s.playing && playing) stopPlayback()
         updateTrackVolumes(s)

@@ -59,10 +59,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.haigerman.meditate.audio.sounds.BinauralParams
 import io.github.haigerman.meditate.data.MixRepository
 import io.github.haigerman.meditate.data.MixState
 import io.github.haigerman.meditate.data.SoundItem
 import kotlinx.coroutines.delay
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 private val timerOptions = listOf(0, 10, 20, 30, 45, 60, 90)
 
@@ -82,7 +86,7 @@ fun MixerScreen(onPlayPause: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(state.sounds, key = { it.id }) { item ->
+                items(state.sounds.filter { it.id != MixState.BINAURAL_ID }, key = { it.id }) { item ->
                     SoundCard(
                         item = item,
                         on = state.isOn(item.id),
@@ -91,6 +95,7 @@ fun MixerScreen(onPlayPause: () -> Unit) {
                         onVolume = { MixRepository.setVolume(item.id, it) },
                     )
                 }
+                item(key = MixState.BINAURAL_ID) { BinauralCard(state) }
             }
             BottomPanel(state, onPlayPause, Modifier.navigationBarsPadding())
         }
@@ -173,6 +178,162 @@ private fun SoundCard(
                     Text("🔊", fontSize = 13.sp)
                 }
             }
+        }
+    }
+}
+
+/** Schieber-Position 0..1 ↔ Differenz in Hz, logarithmisch – so ist der Delta-/Theta-Bereich fein einstellbar. */
+private fun beatFromPos(p: Float) =
+    BinauralParams.MIN_BEAT * (BinauralParams.MAX_BEAT / BinauralParams.MIN_BEAT).pow(p)
+
+private fun posFromBeat(b: Float) =
+    ln(b / BinauralParams.MIN_BEAT) / ln(BinauralParams.MAX_BEAT / BinauralParams.MIN_BEAT)
+
+private fun roundBeat(b: Float) = if (b < 10f) (b * 10f).roundToInt() / 10f else b.roundToInt().toFloat()
+
+private fun brainwave(beat: Float) = when {
+    beat < 4f -> "Delta · Tiefschlaf"
+    beat < 8f -> "Theta · tiefe Entspannung"
+    beat < 13f -> "Alpha · entspannt wach"
+    else -> "Beta · aktiv, wach"
+}
+
+private data class BinauralPreset(val label: String, val carrier: Float, val beat: Float)
+
+private val binauralPresets = listOf(
+    BinauralPreset("Einschlafen", 200f, 3f),
+    BinauralPreset("Meditation", 200f, 6f),
+    BinauralPreset("Entspannen", 250f, 10f),
+)
+
+@Composable
+private fun BinauralCard(state: MixState) {
+    val id = MixState.BINAURAL_ID
+    val on = state.isOn(id)
+    val bg by animateColorAsState(if (on) CardOn else Card.copy(alpha = 0.7f), label = "bg")
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { MixRepository.toggle(id) },
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (on) Sand.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("🎧", fontSize = 22.sp)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Binaural", fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "${state.binauralCarrier.roundToInt()} Hz · ${fmtHz(state.binauralBeat)} Schwebung",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = on,
+                    onCheckedChange = { MixRepository.toggle(id) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Night, checkedTrackColor = Sand),
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+            LabeledSlider(
+                label = "Trägerfrequenz",
+                value = "${state.binauralCarrier.roundToInt()} Hz",
+                position = (state.binauralCarrier - BinauralParams.MIN_CARRIER) /
+                    (BinauralParams.MAX_CARRIER - BinauralParams.MIN_CARRIER),
+                onChange = { p ->
+                    val c = BinauralParams.MIN_CARRIER + p * (BinauralParams.MAX_CARRIER - BinauralParams.MIN_CARRIER)
+                    MixRepository.setBinaural((c / 5f).roundToInt() * 5f, state.binauralBeat)
+                },
+            )
+            LabeledSlider(
+                label = "Differenz",
+                value = "${fmtHz(state.binauralBeat)} · ${brainwave(state.binauralBeat)}",
+                position = posFromBeat(state.binauralBeat),
+                onChange = { p -> MixRepository.setBinaural(state.binauralCarrier, roundBeat(beatFromPos(p))) },
+            )
+            LabeledSlider(
+                label = "Lautstärke",
+                value = "${(state.volume(id) * 100).roundToInt()} %",
+                position = state.volume(id),
+                onChange = { MixRepository.setVolume(id, it) },
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                binauralPresets.forEach { p ->
+                    val selected = state.binauralCarrier == p.carrier && state.binauralBeat == p.beat
+                    FilterChip(
+                        selected = selected,
+                        onClick = { MixRepository.setBinaural(p.carrier, p.beat) },
+                        label = { Text(p.label, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Sand,
+                            selectedLabelColor = Night,
+                        ),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            HintLine("😴", "Einschlafen", "Delta 1–4 Hz Differenz, z. B. 3 Hz bei 200–250 Hz Träger")
+            HintLine("🧘", "Tiefe Entspannung, Meditation", "Theta 4–8 Hz, z. B. 6 Hz bei ca. 200 Hz")
+            HintLine("🌿", "Entspannt & wach", "Alpha 8–12 Hz, z. B. 10 Hz bei 200–400 Hz")
+            Text(
+                "Träger am besten zwischen 200 und 400 Hz (deutlich unter 1000 Hz), " +
+                    "Differenz unter 30 Hz – darüber hört man zwei getrennte Töne. " +
+                    "Wirkt nur mit Kopfhörern, leise einstellen. " +
+                    "Die Studienlage ist noch dünn, die Wirkung ist individuell.",
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+private fun fmtHz(b: Float): String {
+    val r = roundBeat(b)
+    return if (r == r.roundToInt().toFloat()) "${r.roundToInt()} Hz" else "${"%.1f".format(r).replace('.', ',')} Hz"
+}
+
+@Composable
+private fun LabeledSlider(label: String, value: String, position: Float, onChange: (Float) -> Unit) {
+    Column(Modifier.padding(top = 2.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Text(value, fontSize = 13.sp, color = Sand)
+        }
+        Slider(
+            value = position.coerceIn(0f, 1f),
+            onValueChange = onChange,
+            colors = SliderDefaults.colors(
+                thumbColor = Sand,
+                activeTrackColor = Sand,
+                inactiveTrackColor = Color.White.copy(alpha = 0.15f),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun HintLine(emoji: String, title: String, text: String) {
+    Row(Modifier.padding(vertical = 2.dp)) {
+        Text(emoji, fontSize = 13.sp, modifier = Modifier.width(24.dp))
+        Column {
+            Text(title, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

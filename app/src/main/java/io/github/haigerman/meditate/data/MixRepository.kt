@@ -3,6 +3,7 @@ package io.github.haigerman.meditate.data
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.haigerman.meditate.audio.SynthSound
+import io.github.haigerman.meditate.audio.sounds.BinauralParams
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,12 +31,16 @@ data class MixState(
     val timerMinutes: Int = 0,
     /** System.currentTimeMillis(), wann der Timer abläuft; 0 = keiner aktiv */
     val timerEndsAt: Long = 0L,
+    /** Binaurale Schwebung: Trägerfrequenz und Differenz in Hz (an/aus + Lautstärke wie ein Klang unter [BINAURAL_ID]). */
+    val binauralCarrier: Float = BinauralParams.DEFAULT_CARRIER,
+    val binauralBeat: Float = BinauralParams.DEFAULT_BEAT,
 ) {
     fun volume(id: String): Float = volumes[id] ?: DEFAULT_VOLUME
     fun isOn(id: String): Boolean = id in enabled
 
     companion object {
         const val DEFAULT_VOLUME = 0.7f
+        const val BINAURAL_ID = "binaural"
     }
 }
 
@@ -53,13 +58,29 @@ object MixRepository {
         val sounds = SoundCatalog.load(context)
         val first = !p.contains("enabled")
         val enabled = if (first) setOf("forest", "brook") else p.getStringSet("enabled", emptySet())!!.toSet()
-        val volumes = sounds.associate { it.id to p.getFloat("vol_${it.id}", MixState.DEFAULT_VOLUME) }
+        val volumes = sounds.associate {
+            // reine Sinustöne wirken lauter als Naturklänge – daher leiser vorbelegt
+            val def = if (it.id == MixState.BINAURAL_ID) 0.4f else MixState.DEFAULT_VOLUME
+            it.id to p.getFloat("vol_${it.id}", def)
+        }
         _state.value = MixState(
             sounds = sounds,
             enabled = enabled,
             volumes = volumes,
             timerMinutes = p.getInt("timer", 0),
+            binauralCarrier = p.getFloat("bin_carrier", BinauralParams.DEFAULT_CARRIER),
+            binauralBeat = p.getFloat("bin_beat", BinauralParams.DEFAULT_BEAT),
         )
+    }
+
+    fun setBinaural(carrier: Float, beat: Float) {
+        _state.update {
+            it.copy(
+                binauralCarrier = carrier.coerceIn(BinauralParams.MIN_CARRIER, BinauralParams.MAX_CARRIER),
+                binauralBeat = beat.coerceIn(BinauralParams.MIN_BEAT, BinauralParams.MAX_BEAT),
+            )
+        }
+        save()
     }
 
     fun toggle(id: String) {
@@ -98,6 +119,8 @@ object MixRepository {
             putStringSet("enabled", s.enabled)
             s.volumes.forEach { (k, v) -> putFloat("vol_$k", v) }
             putInt("timer", s.timerMinutes)
+            putFloat("bin_carrier", s.binauralCarrier)
+            putFloat("bin_beat", s.binauralBeat)
             apply()
         }
     }
@@ -113,6 +136,8 @@ object SoundCatalog {
             SoundItem("bowls", "Klangschalen", "Tiefe, schwebende Töne", "🔔", SoundSource.Synth(SynthSound.SINGING_BOWLS)),
             SoundItem("forest", "Wald", "Vogelgezwitscher", "🌲", SoundSource.Synth(SynthSound.FOREST)),
             SoundItem("spheres", "Sphären", "Schwebende Klangflächen", "✨", SoundSource.Synth(SynthSound.SPHERES)),
+            // erscheint nicht in der Klangliste, sondern im eigenen Kasten "Binaural"
+            SoundItem(MixState.BINAURAL_ID, "Binaural", "Nur mit Kopfhörern", "🎧", SoundSource.Synth(SynthSound.BINAURAL)),
         )
         val tracks = (context.assets.list("tracks") ?: emptyArray())
             .filter { it.endsWith(".mp3", ignoreCase = true) }
