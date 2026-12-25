@@ -136,6 +136,7 @@ object SoundCatalog {
             SoundItem("bowls", "Klangschalen", "Tiefe, schwebende Töne", "🔔", SoundSource.Synth(SynthSound.SINGING_BOWLS)),
             SoundItem("forest", "Wald", "Vogelgezwitscher", "🌲", SoundSource.Synth(SynthSound.FOREST)),
             SoundItem("spheres", "Sphären", "Schwebende Klangflächen", "✨", SoundSource.Synth(SynthSound.SPHERES)),
+            SoundItem("rainforest", "Regenwald", "Vögel im Daintree", "🦜", SoundSource.Synth(SynthSound.RAINFOREST)),
             // erscheint nicht in der Klangliste, sondern im eigenen Kasten "Binaural"
             SoundItem(MixState.BINAURAL_ID, "Binaural", "Nur mit Kopfhörern", "🎧", SoundSource.Synth(SynthSound.BINAURAL)),
         )

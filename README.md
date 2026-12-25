@@ -11,6 +11,7 @@ Android-App zur Meditation: mischt beruhigende Klänge, die endlos laufen.
 | 🔔 Klangschalen | 3 Schalen mit schwebenden Obertönen, Anschlag alle 15–30 s |
 | 🌲 Wald | echte Vogelgesang-Aufnahme, endlos variiert wie beim Wasser |
 | ✨ Sphären | warme Akkordflächen, die langsam ineinander fließen, Schimmertöne, großer Hall |
+| 🦜 Regenwald | echte Aufnahme aus dem Daintree-Regenwald als nahtlose Schleife: das Ende blendet über 3 s gleichmäßig in den Anfang über |
 | 🎵 eigene MP3s | jede Datei in `app/src/main/assets/tracks/` |
 | 🎧 Binaural | zwei Sinustöne (links Träger − Differenz/2, rechts Träger + Differenz/2), eigener Kasten mit Reglern für Trägerfrequenz (100–600 Hz), Differenz (0,5–30 Hz) und Lautstärke |
 
@@ -73,3 +74,9 @@ Versionscode wird aus dem Tag berechnet (`v1.2.3` → 10203).
   Lizenz **CC0** (gemeinfrei); gefiltert und lautstärkeangepasst.
 - Wald: „bird song" von **f1tz** auf freesound.org (Sound #795995), Lizenz **CC0**
   (gemeinfrei); je 2 s am Anfang und Ende abgeschnitten, Hochpass 120 Hz, angehoben.
+- Regenwald: „Daintree Rainforrest Birds 4.wav" von **digifishmusic** –
+  https://freesound.org/s/38562/ – Lizenz **Attribution 4.0** (CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/).
+  Änderungen: Ein- und Ausblendung abgeschnitten (0,7 s bzw. 0,6 s), Hochpass 80 Hz,
+  um 18 dB angehoben, auf 48 kHz umgerechnet, als MP3 kodiert; in der App als
+  Endlosschleife mit 3 s Überblendung an der Nahtstelle.

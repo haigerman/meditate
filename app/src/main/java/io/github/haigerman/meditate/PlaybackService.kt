@@ -112,6 +112,7 @@ class PlaybackService : LifecycleService() {
         // Aufnahmen schon mal im Hintergrund laden
         samples.get("brook")
         samples.get("forest")
+        samples.get("rainforest")
         ContextCompat.registerReceiver(
             this, noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
             ContextCompat.RECEIVER_NOT_EXPORTED,

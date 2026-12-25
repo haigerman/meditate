@@ -3,6 +3,7 @@ package io.github.haigerman.meditate.audio
 import io.github.haigerman.meditate.audio.sounds.BinauralBeat
 import io.github.haigerman.meditate.audio.sounds.BinauralParams
 import io.github.haigerman.meditate.audio.sounds.Campfire
+import io.github.haigerman.meditate.audio.sounds.SampleLoop
 import io.github.haigerman.meditate.audio.sounds.SampleTexture
 import io.github.haigerman.meditate.audio.sounds.SingingBowls
 import io.github.haigerman.meditate.audio.sounds.SoundGenerator
@@ -21,6 +22,7 @@ enum class SynthSound(val calibration: Float) {
     SINGING_BOWLS(2.0f),
     FOREST(1.4f),
     SPHERES(0.4f),
+    RAINFOREST(1.3f),
     BINAURAL(1.0f);
 
     fun create(sampleRate: Int, samples: SampleProvider, binaural: BinauralParams): SoundGenerator = when (this) {
@@ -31,6 +33,7 @@ enum class SynthSound(val calibration: Float) {
         SINGING_BOWLS -> SingingBowls(sampleRate)
         FOREST -> SampleTexture(sampleRate, samples, "forest", minSegment = 8f, maxSegment = 16f, crossfade = 3f, seed = 131L)
         SPHERES -> Spheres(sampleRate)
+        RAINFOREST -> SampleLoop(sampleRate, samples, "rainforest", crossfade = 3f)
         BINAURAL -> BinauralBeat(sampleRate, binaural)
     }
 }
