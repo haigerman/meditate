@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,6 +98,7 @@ fun MixerScreen(onPlayPause: () -> Unit) {
                     )
                 }
                 item(key = MixState.BINAURAL_ID) { BinauralCard(state) }
+                item(key = "credits") { CreditsSection() }
             }
             BottomPanel(state, onPlayPause, Modifier.navigationBarsPadding())
         }
@@ -334,6 +337,92 @@ private fun HintLine(emoji: String, title: String, text: String) {
         Column {
             Text(title, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
             Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private data class Credit(val sound: String, val title: String, val author: String, val url: String, val license: String, val changes: String)
+
+private val credits = listOf(
+    Credit(
+        "🦜 Regenwald", "Daintree Rainforrest Birds 4.wav", "digifishmusic",
+        "https://freesound.org/s/38562/", "Attribution 4.0 (CC BY 4.0)",
+        "Geändert: gekürzt, gefiltert, lauter gemacht, als nahtlose Schleife überblendet.",
+    ),
+    Credit(
+        "💧 Wasser", "mountain stream", "piermic",
+        "https://freesound.org/s/376192/", "CC0 (gemeinfrei)",
+        "Gefiltert und lautstärkeangepasst.",
+    ),
+    Credit(
+        "🌲 Wald", "bird song", "f1tz",
+        "https://freesound.org/s/795995/", "CC0 (gemeinfrei)",
+        "Gekürzt, gefiltert, lauter gemacht.",
+    ),
+)
+
+private const val CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/"
+
+@Composable
+private fun CreditsSection() {
+    var open by remember { mutableStateOf(false) }
+    val uri = LocalUriHandler.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            if (open) "Quellen & Lizenzen ▴" else "Quellen & Lizenzen ▾",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { open = !open }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Surface(
+                color = Card.copy(alpha = 0.7f),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    credits.forEach { c ->
+                        Column {
+                            Text(c.sound, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                "„${c.title}“ von ${c.author}",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                c.url,
+                                fontSize = 12.sp,
+                                color = Mist,
+                                modifier = Modifier.clickable { uri.openUri(c.url) },
+                            )
+                            Text(
+                                "Lizenz: ${c.license}",
+                                fontSize = 12.sp,
+                                color = if (c.license.startsWith("Attribution")) Mist else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = if (c.license.startsWith("Attribution")) Modifier.clickable { uri.openUri(CC_BY_URL) } else Modifier,
+                            )
+                            Text(c.changes, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
+                        }
+                    }
+                    Text(
+                        "Alle übrigen Klänge werden live in der App erzeugt.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    )
+                }
+            }
         }
     }
 }

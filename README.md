@@ -70,6 +70,8 @@ Versionscode wird aus dem Tag berechnet (`v1.2.3` → 10203).
 
 ## Quellen
 
+Die Angaben stehen auch in der App ganz unten unter „Quellen & Lizenzen“.
+
 - Wasser: „mountain stream" von **piermic** auf freesound.org (Sound #376192),
   Lizenz **CC0** (gemeinfrei); gefiltert und lautstärkeangepasst.
 - Wald: „bird song" von **f1tz** auf freesound.org (Sound #795995), Lizenz **CC0**
